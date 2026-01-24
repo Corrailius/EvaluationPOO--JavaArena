@@ -1,2 +1,2 @@
 In Command prompt:
-    javac *.java && java Main
+    java Main
