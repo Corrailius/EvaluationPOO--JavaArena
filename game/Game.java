@@ -25,7 +25,7 @@ public class Game {
         this.running = true;
     }
 
-    /** Main loop: shows menu, dispatches to start/load, team, shop, combat, explore, save, or exit. */
+    /** Main loop: shows menu, dispatches to start/load, bestiary, shop, combat, explore, save, or exit. */
     public void run() {
         System.out.println("Welcome to Java Arena!");
 
@@ -37,7 +37,7 @@ public class Game {
             } else {
                 System.out.println("\n--- Main Menu ---");
                 System.out.println("1. Start New Game or Load Game");
-                System.out.println("2. See your team");
+                System.out.println("2. See Bestiary");
                 System.out.println("3. See player character");
                 System.out.println("4. Visit shop");
                 System.out.println("5. Fight (combat)");
@@ -65,7 +65,7 @@ public class Game {
                         startOrLoadGame();
                         break;
                     case 2:
-                        showTeam();
+                        showBestiary();
                         break;
                     case 3:
                         showPlayer();
@@ -119,23 +119,17 @@ public class Game {
         }
     }
 
-    /** Prints team Minimons or "empty". */
-    private void showTeam() {
-        if (trainer.getTeam().isEmpty()) {
-            System.out.println("Your team is empty.");
-        } else {
-            System.out.println("--- Your Team ---");
-            for (int i = 0; i < trainer.getTeam().size(); i++) {
-                System.out.println((i + 1) + ". " + trainer.getTeam().get(i));
-            }
-        }
+    /** Prints Bestiary content. */
+    private void showBestiary() {
+        System.out.println("--- Bestiary ---");
+        System.out.println(trainer.getBestiary().toDisplayString());
     }
 
     private void showPlayer() {
         System.out.println("--- " + trainer.getName() + " ---");
         System.out.println("Money: " + trainer.getMoney() + " gold");
         System.out.println("Health: " + trainer.getHealth());
-        System.out.println("Team size: " + trainer.getTeam().size());
+        System.out.println("Bestiary: " + trainer.getBestiary().toDisplayString());
         System.out.println("Inventory: " + trainer.getInventory().getCurrentItems() + " items");
     }
 
@@ -162,7 +156,7 @@ public class Game {
 
     /** Starts combat with a random monster (from Fight menu). */
     private void startCombat() {
-        new CombatEngine(scanner, trainer.getInventory());
+        new CombatEngine(scanner, trainer);
     }
 
     /** Rolls random encounter; if one occurs, starts combat with that monster, else "no encounters". */
@@ -171,13 +165,13 @@ public class Game {
         Monster encountered = encounterGenerator.rollEncounter(true);
         if (encountered != null) {
             System.out.println("A wild " + encountered.getName() + " appeared!");
-            new CombatEngine(scanner, trainer.getInventory(), encountered);
+            new CombatEngine(scanner, trainer, encountered);
         } else {
             System.out.println("You explored safely. No encounters.");
         }
     }
 
-    /** Writes trainer (name, money, health, team) to save file. */
+    /** Writes trainer (name, money, health, bestiary) to save file. */
     private void saveGame() {
         try {
             SaveManager.savePlayer(trainer);
