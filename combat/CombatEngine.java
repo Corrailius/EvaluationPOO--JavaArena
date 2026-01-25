@@ -1,12 +1,12 @@
 package combat;
 
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.Scanner;
 
 import item.ItemType;
 import monster.Monster;
 import monster.MonsterFactory;
 import player.Inventory;
+import player.Trainer;
 
 /**
  * Runs a turn-based fight: attack, defend, use item, flee.
@@ -23,24 +23,27 @@ import player.Inventory;
 public class CombatEngine {
 
     private final Monster enemyMonster;
+    private final Trainer trainer;
     private final Inventory inventory;
     private final Scanner scanner;
 
     // Tracks whether player defended last turn (halves next enemy counterattack)
     private boolean playerDefending = false;
 
-    public CombatEngine(Scanner scanner, Inventory inventory) {
-        this(scanner, inventory, null);
+    public CombatEngine(Scanner scanner, Trainer trainer) {
+        this(scanner, trainer, null);
     }
 
     /**
      * predefinedEnemy: if set, use it (copy at full HP); else pick random from MonsterFactory.
      */
-    public CombatEngine(Scanner scanner, Inventory inventory, Monster predefinedEnemy) {
+    public CombatEngine(Scanner scanner, Trainer trainer, Monster predefinedEnemy) {
         this.scanner = scanner;
-        this.inventory = inventory;
+        this.trainer = trainer;
+        this.inventory = trainer.getInventory();
         this.enemyMonster = predefinedEnemy != null ? new Monster(predefinedEnemy) : MonsterFactory.getRandomMonster();
         System.out.println("Combat started! Enemy: " + enemyMonster);
+        trainer.getBestiary().see(enemyMonster);
 
         boolean inCombat = true;
 
@@ -58,14 +61,9 @@ public class CombatEngine {
                     attack();
                     if (!enemyMonster.isAlive()) {
                         System.out.println("You defeated " + enemyMonster.getName() + "!");
-                        // When defeated, add capture progress (call the monster method that adds 5-15%)
-                        int gained = enemyMonster.addCaptureProgressOnDefeat();
-                        System.out.println("Defeat bonus: capture progress +" + gained + "% (now " + enemyMonster.getCapturePercent() + "%)");
-                        if (enemyMonster.isCaptured()) {
-                            System.out.println("The enemy has been captured!");
-                        } else {
-                            System.out.println("The enemy resisted capture for now.");
-                        }
+                        enemyMonster.setCaptured(true);
+                        trainer.getBestiary().capture(enemyMonster);
+                        System.out.println("You captured " + enemyMonster.getName() + " after defeating it!");
                         inCombat = false;
                     }
                     break;
@@ -84,10 +82,15 @@ public class CombatEngine {
                     break;
             }
 
-            // If combat still ongoing and enemy alive, enemy performs a counterattack (flavor).
+            // If combat still ongoing and enemy alive, enemy performs a counterattack (explicit damage).
             if (inCombat && enemyMonster.isAlive()) {
                 enemyCounterAttack();
                 System.out.println("Enemy " + enemyMonster.getName() + " - HP: " + enemyMonster.getCurrentHealth() + "/" + enemyMonster.getMaxHealth());
+                System.out.println(trainer.getName() + " - HP: " + trainer.getHealth());
+                if (trainer.getHealth() <= 0) {
+                    System.out.println("You were defeated!");
+                    inCombat = false;
+                }
             }
             System.out.println();
         }
@@ -145,33 +148,22 @@ public class CombatEngine {
         String itemName = used.getName();
         System.out.println("You used " + itemName + "!");
 
-        // Capture Ball: big capture progress
+        // Capture Ball: explicit capture
         if (itemName.equalsIgnoreCase("Capture Ball") || itemName.equalsIgnoreCase("Pokeball")) {
-            int gained = 30 + ThreadLocalRandom.current().nextInt(41); // 30..70
-            // We don't have a direct method to add arbitrary capture percent, so call the defeat-bonus method multiple times
-            // until we reach at least the desired gained amount. This is a pragmatic approach given the existing API.
-            int applied = 0;
-            while (applied < gained && !enemyMonster.isCaptured()) {
-                applied += enemyMonster.addCaptureProgressOnDefeat();
-            }
-            System.out.println("Capture attempt: +" + applied + "% (now " + enemyMonster.getCapturePercent() + "%)");
-            if (enemyMonster.isCaptured()) {
-                System.out.println("You captured " + enemyMonster.getName() + "!");
+            if (!enemyMonster.isAlive()) {
+                System.out.println("The enemy is already defeated. It's captured automatically.");
+                enemyMonster.setCaptured(true);
+                trainer.getBestiary().capture(enemyMonster);
             } else {
-                System.out.println(enemyMonster.getName() + " resisted capture.");
+                System.out.println("You throw a Capture Ball!");
+                enemyMonster.setCaptured(true);
+                trainer.getBestiary().capture(enemyMonster);
+                System.out.println("You captured " + enemyMonster.getName() + "!");
             }
         }
-        // Bait: small capture progress
+        // Bait: no capture in explicit mode, just a message (could add future effects)
         else if (itemName.equalsIgnoreCase("Bait")) {
-            int gained = 10 + ThreadLocalRandom.current().nextInt(11); // 10..20
-            int applied = 0;
-            while (applied < gained && !enemyMonster.isCaptured()) {
-                applied += enemyMonster.addCaptureProgressOnDefeat();
-            }
-            System.out.println("You used bait: +" + applied + "% (now " + enemyMonster.getCapturePercent() + "%)");
-            if (enemyMonster.isCaptured()) {
-                System.out.println("You captured " + enemyMonster.getName() + "!");
-            }
+            System.out.println("You used bait. The enemy seems distracted.");
         }
         // Healing items or other items: print a message (no player HP tracked here)
         else if (itemName.toLowerCase().contains("potion") || itemName.toLowerCase().contains("heal")) {
@@ -185,17 +177,17 @@ public class CombatEngine {
     }
 
     /**
-     * Simulates an enemy counterattack. There is no player HP in this engine,
-     * so this prints the damage the enemy would deal. If the player defended,
+     * Enemy counterattack: applies damage to the trainer's health. If the player defended,
      * damage is halved for this attack.
      */
     private void enemyCounterAttack() {
         int enemyAttack = enemyMonster.getAttack();
-        int damage = enemyAttack; // no player defense tracked here
+        int damage = enemyAttack;
         if (playerDefending) {
             damage = (damage + 1) / 2; // round up half
         }
-        System.out.println(enemyMonster.getName() + " counterattacks and would deal " + damage + " damage!");
+        trainer.setHealth(trainer.getHealth() - damage);
+        System.out.println(enemyMonster.getName() + " hits you for " + damage + " damage!");
         // defend only applies to one enemy attack
         playerDefending = false;
     }

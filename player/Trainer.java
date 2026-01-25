@@ -1,54 +1,41 @@
 package player;
 
-import java.util.ArrayList;
+import game.Bestiary;
 
-/** Player: name, money, health, team (Minimons), inventory. */
+/** Player: name, money, health, bestiary, inventory. */
 public class Trainer {
     private String name;
     private int money = 10000;
     private int health = 100;
-    private ArrayList<Minimon> team;
-    private Inventory inventory;
+    private final Bestiary bestiary;
+    private final Inventory inventory;
 
-    /** New game: full health, empty team and inventory. */
+    /** New game: full health, empty inventory and empty bestiary. */
     public Trainer(String name, int money) {
         this.name = name;
         this.money = money;
         this.health = 100;
-        this.team = new ArrayList<>();
+        this.bestiary = new Bestiary();
         this.inventory = new Inventory();
     }
 
-    /** Load: team from save; null team → empty. Inventory always new (not in save). */
-    public Trainer(String name, int money, int health, ArrayList<Minimon> team) {
+    /** Load: inventory new; bestiary provided by SaveManager. */
+    public Trainer(String name, int money, int health, Bestiary bestiary) {
         this.name = name;
         this.money = money;
         this.health = health;
-        this.team = team != null ? team : new ArrayList<>();
+        this.bestiary = bestiary != null ? bestiary : new Bestiary();
         this.inventory = new Inventory();
     }
 
-    public String getName() {
-        return name;
-    }
+    public String getName() { return name; }
+    public int getMoney() { return money; }
+    public void setMoney(int money) { this.money = Math.max(0, money); }
 
-    public int getMoney() {
-        return money;
-    }
+    public int getHealth() { return health; }
+    public void setHealth(int health) { this.health = Math.max(0, health); }
 
-    public void setMoney(int money) {
-        this.money = Math.max(0, money);
-    }
+    public Bestiary getBestiary() { return bestiary; }
 
-    public int getHealth() {
-        return health;
-    }
-
-    public ArrayList<Minimon> getTeam() {
-        return team;
-    }
-
-    public Inventory getInventory() {
-        return inventory;
-    }
+    public Inventory getInventory() { return inventory; }
 }

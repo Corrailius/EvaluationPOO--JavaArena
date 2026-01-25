@@ -1,7 +1,6 @@
 package monster;
 
 import java.util.Objects;
-import java.util.concurrent.ThreadLocalRandom;
 
 public class Monster {
     private final String name;
@@ -11,8 +10,8 @@ public class Monster {
     private final int defense;
     private final Element element;
 
-    // Capture system
-    private int capturePercent; // 0..100
+    // Capture system (explicit boolean)
+    private boolean captured;
 
     public Monster(String name, int maxHealth, int attack, int defense) {
         this(name, maxHealth, attack, defense, null);
@@ -30,7 +29,7 @@ public class Monster {
         this.attack = attack;
         this.defense = defense;
         this.element = element;
-        this.capturePercent = 0;
+        this.captured = false;
     }
 
     // Copy constructor: preserve currentHealth
@@ -42,7 +41,7 @@ public class Monster {
         this.attack = other.attack;
         this.defense = other.defense;
         this.element = other.element;
-        this.capturePercent = other.capturePercent;
+        this.captured = other.captured;
     }
 
     public String getName() { return name; }
@@ -52,33 +51,10 @@ public class Monster {
     public int getDefense() { return defense; }
     public Element getElement() { return element; }
 
-    public int getCapturePercent() { return capturePercent; }
+    public boolean isCaptured() { return captured; }
+    public void setCaptured(boolean captured) { this.captured = captured; }
 
-    /**
-     * Call this AFTER defeating the monster.
-     * Adds a random 5% to 15% capture progress. Returns the amount gained.
-     */
-    public int addCaptureProgressOnDefeat() {
-        int gained = 5 + ThreadLocalRandom.current().nextInt(11); // 5..15 inclusive
-        addCaptureProgress(gained);
-        return gained;
-    }
-
-    /** Adds capture progress and clamps to [0,100]. */
-    public void addCaptureProgress(int percent) {
-        if (percent <= 0) return;
-        this.capturePercent = Math.min(100, this.capturePercent + percent);
-    }
-
-    /** Reset capture progress to zero. */
-    public void resetCapture() {
-        this.capturePercent = 0;
-    }
-
-    public boolean isCaptured() {
-        return this.capturePercent >= 100;
-    }
-
+    
     @Override
     public String toString() {
         String elem = element != null ? " [" + element + "]" : "";
@@ -86,7 +62,7 @@ public class Monster {
                " (HP: " + currentHealth + "/" + maxHealth +
                ", ATK: " + attack +
                ", DEF: " + defense +
-               ", CAP: " + capturePercent + "%)";
+               (captured ? ", CAPTURED" : "") + ")";
     }
 
     /** Apply incoming raw damage; defense reduces damage. */
