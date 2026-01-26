@@ -7,18 +7,8 @@ import monster.Monster;
 import monster.MonsterFactory;
 import player.Inventory;
 import player.Trainer;
+import monster.Element;
 
-/**
- * Runs a turn-based fight: attack, defend, use item, flee.
- * Blocks until combat ends.
- *
- * Features:
- * - Shows actual damage dealt (after monster defense).
- * - Enemy counterattack applies explicit damage to the player's HP.
- * - Defend halves the next enemy counterattack.
- * - Capture is explicit (no percentages). Defeated enemies are captured; Capture Ball captures instantly.
- * - Integrates shop items and their effects (heal, buffs, damage scrolls, etc.).
- */
 public class CombatEngine {
 
     private static final int PLAYER_MAX_HEALTH = 100;
@@ -33,7 +23,8 @@ public class CombatEngine {
 
     // Player temporary modifiers for this combat
     private int playerAttackBonus = 0;
-    private int playerDefenseBonus = 0;
+    // Player defense is percentage 0..50 applied before defend-halving
+    private int playerDefensePercent = 0;
 
     // Combat loop flag
     private boolean inCombat = false;
@@ -72,6 +63,8 @@ public class CombatEngine {
                         System.out.println("You defeated " + enemyMonster.getName() + "!");
                         // Explicit capture on defeat (no percentages)
                         enemyMonster.setCaptured(true);
+                        trainer.addMoney(enemyMonster.getBountyMoney());
+                        System.out.println("You earned " + enemyMonster.getBountyMoney() + " money");
                         trainer.getBestiary().capture(enemyMonster);
                         System.out.println("You captured " + enemyMonster.getName() + " after defeating it!");
                         inCombat = false;
@@ -139,9 +132,9 @@ public class CombatEngine {
      * - Health Potion: +50 HP (clamped to max)
      * - Mana Potion: no effect (no mana system)
      * - Iron Sword: +5 attack bonus (persists for this combat)
-     * - Steel Shield: +7 defense bonus (persists for this combat)
-     * - Fire Scroll: Deals 40 damage to enemy (after defense); can defeat-and-capture
-     * - Leather Armor: +5 defense bonus (persists for this combat)
+     * - Steel Shield: +7 defense percent (capped at 50) for this combat
+     * - Fire/Water/Grass Scroll: Deals 40 base damage with elemental modifier; reduced by enemy defense percent; can defeat-and-capture
+     * - Leather Armor: +5 defense percent (capped at 50) for this combat
      * - Elixir: Fully restores HP to max
      * - Bow: +6 attack bonus (persists for this combat)
      * Additionally supported if present: "Capture Ball" to capture instantly.
@@ -172,11 +165,16 @@ public class CombatEngine {
             trainer.setHealth(PLAYER_MAX_HEALTH);
             System.out.println("Elixir restores you to full HP (" + PLAYER_MAX_HEALTH + ") from " + before + ".");
         }
-        else if (itemName.equalsIgnoreCase("Fire Scroll")) {
+        else if (itemName.equalsIgnoreCase("Fire Scroll") || itemName.equalsIgnoreCase("Water Scroll") || itemName.equalsIgnoreCase("Grass Scroll")) {
+            Element scrollElem = itemName.toLowerCase().contains("fire") ? Element.FIRE
+                                  : itemName.toLowerCase().contains("water") ? Element.WATER
+                                  : Element.GRASS;
+            int base = 40;
+            int modified = applyElementalModifier(base, scrollElem, enemyMonster.getElement());
             int beforeHp = enemyMonster.getCurrentHealth();
-            enemyMonster.receiveDamage(40);
+            enemyMonster.receiveDamage(modified);
             int dealt = Math.max(0, beforeHp - enemyMonster.getCurrentHealth());
-            System.out.println("Your Fire Scroll scorches the enemy for " + dealt + " damage!");
+            System.out.println("Your " + scrollElem + " Scroll hits the enemy for " + dealt + " damage!");
             if (!enemyMonster.isAlive()) {
                 System.out.println("You defeated " + enemyMonster.getName() + "!");
                 enemyMonster.setCaptured(true);
@@ -194,16 +192,12 @@ public class CombatEngine {
             System.out.println("You ready your bow (+6 attack). Total attack bonus: +" + playerAttackBonus);
         }
         else if (itemName.equalsIgnoreCase("Steel Shield")) {
-            playerDefenseBonus += 7;
-            System.out.println("Your defenses harden (+7). Total defense bonus: +" + playerDefenseBonus);
+            playerDefensePercent = Math.min(50, playerDefensePercent + 7);
+            System.out.println("Your defenses harden (+7%%). Total defense: " + playerDefensePercent + "%%");
         }
         else if (itemName.equalsIgnoreCase("Leather Armor")) {
-            playerDefenseBonus += 5;
-            System.out.println("You don leather armor (+5). Total defense bonus: +" + playerDefenseBonus);
-        }
-        else if (itemName.equalsIgnoreCase("Mana Potion")) {
-            System.out.println("No mana system implemented; the item has no effect.")
-            ;
+            playerDefensePercent = Math.min(50, playerDefensePercent + 5);
+            System.out.println("You don leather armor (+5%%). Total defense: " + playerDefensePercent + "%%");
         }
         // Optional capture items support if ever added to the shop
         else if (itemName.equalsIgnoreCase("Capture Ball") || itemName.equalsIgnoreCase("Pokeball")) {
@@ -237,7 +231,9 @@ public class CombatEngine {
      */
     private void enemyCounterAttack() {
         int enemyAttack = enemyMonster.getAttack();
-        int damage = Math.max(0, enemyAttack - playerDefenseBonus);
+        // apply percentage defense first, then defend-halving
+        int mitigated = (int) Math.ceil(enemyAttack * (100 - Math.max(0, Math.min(50, playerDefensePercent))) / 100.0);
+        int damage = Math.max(0, mitigated);
         if (playerDefending) {
             damage = (damage + 1) / 2; // round up half
         }
@@ -245,5 +241,16 @@ public class CombatEngine {
         System.out.println(enemyMonster.getName() + " hits you for " + damage + " damage!");
         // defend only applies to one enemy attack
         playerDefending = false;
+    }
+
+    private int applyElementalModifier(int base, Element attackElem, Element defenderElem) {
+        if (attackElem == null || defenderElem == null) return base;
+        if (attackElem.isStrongAgainst(defenderElem)) {
+            return (int) Math.round(base * 1.5);
+        }
+        if (defenderElem.isStrongAgainst(attackElem)) {
+            return (int) Math.round(base * 0.75);
+        }
+        return base;
     }
 }

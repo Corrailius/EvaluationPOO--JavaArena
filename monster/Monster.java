@@ -7,17 +7,18 @@ public class Monster {
     private final int maxHealth;
     private int currentHealth;
     private final int attack;
-    private final int defense;
+    private final int defense; // interpreted as percent 0-50
     private final Element element;
+    private final int bounty; // money awarded on defeat
 
     // Capture system (explicit boolean)
     private boolean captured;
 
-    public Monster(String name, int maxHealth, int attack, int defense) {
-        this(name, maxHealth, attack, defense, null);
+    public Monster(String name, int maxHealth, int attack, int defense, Element element) {
+        this(name, maxHealth, attack, defense, element, 0);
     }
 
-    public Monster(String name, int maxHealth, int attack, int defense, Element element) {
+    public Monster(String name, int maxHealth, int attack, int defense, Element element, int bounty) {
         Objects.requireNonNull(name, "name must not be null");
         if (maxHealth <= 0) throw new IllegalArgumentException("maxHealth must be > 0");
         if (attack < 0) throw new IllegalArgumentException("attack must be >= 0");
@@ -27,8 +28,10 @@ public class Monster {
         this.maxHealth = maxHealth;
         this.currentHealth = maxHealth;
         this.attack = attack;
+        if (defense < 0 || defense > 50) throw new IllegalArgumentException("defense percent must be 0..50");
         this.defense = defense;
         this.element = element;
+        this.bounty = Math.max(0, bounty);
         this.captured = false;
     }
 
@@ -41,6 +44,7 @@ public class Monster {
         this.attack = other.attack;
         this.defense = other.defense;
         this.element = other.element;
+        this.bounty = other.bounty;
         this.captured = other.captured;
     }
 
@@ -54,7 +58,11 @@ public class Monster {
     public boolean isCaptured() { return captured; }
     public void setCaptured(boolean captured) { this.captured = captured; }
 
-    
+    public int getBountyMoney() {
+        return bounty;
+    }
+
+
     @Override
     public String toString() {
         String elem = element != null ? " [" + element + "]" : "";
@@ -62,13 +70,15 @@ public class Monster {
                " (HP: " + currentHealth + "/" + maxHealth +
                ", ATK: " + attack +
                ", DEF: " + defense +
+               ", BOUNTY: " + bounty +
                (captured ? ", CAPTURED" : "") + ")";
     }
 
-    /** Apply incoming raw damage; defense reduces damage. */
+    /** Apply incoming raw damage with percentage mitigation; defense is 0..50 percent. */
     public void receiveDamage(int rawDamage) {
         if (rawDamage <= 0) return;
-        int effective = Math.max(0, rawDamage - defense);
+        int clampedDefense = Math.max(0, Math.min(50, defense));
+        int effective = (int) Math.ceil(rawDamage * (100 - clampedDefense) / 100.0);
         this.currentHealth = Math.max(0, this.currentHealth - effective);
     }
 

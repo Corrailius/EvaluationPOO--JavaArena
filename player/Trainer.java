@@ -5,7 +5,7 @@ import game.Bestiary;
 /** Player: name, money, health, bestiary, inventory. */
 public class Trainer {
     private String name;
-    private int money = 10000;
+    private int money = 500;
     private int health = 100;
     private final Bestiary bestiary;
     private final Inventory inventory;
@@ -27,6 +27,11 @@ public class Trainer {
         this.bestiary = bestiary != null ? bestiary : new Bestiary();
         this.inventory = new Inventory();
     }
+
+    public void addMoney(int amount) {
+    this.money += amount;
+    }
+
 
     public String getName() { return name; }
     public int getMoney() { return money; }

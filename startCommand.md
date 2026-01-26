@@ -1,2 +1,2 @@
 In Command prompt:
-    java Main
+    java -cp out Main

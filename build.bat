@@ -1,15 +1,20 @@
 @echo off
+setlocal
 cd /d "%~dp0"
 
-echo Cleaning old .class files...
-del /s /q *.class 2>nul
+echo Cleaning output directory...
+if exist out (
+  rmdir /s /q out
+)
+mkdir out
 
-echo Building for Java 8 (--release 8)...
-javac --release 8 Main.java
-
-if %ERRORLEVEL% neq 0 (
-    echo Build failed.
-    exit /b 1
+echo Compiling with Java --release 8...
+javac --release 8 -d out Main.java combat\*.java game\*.java item\*.java monster\*.java player\*.java
+if errorlevel 1 (
+  echo Build failed.
+  exit /b 1
 )
 
-echo Build OK. Run with:  java Main
+echo Build OK. Launching game...
+java -cp out Main
+exit /b 0
