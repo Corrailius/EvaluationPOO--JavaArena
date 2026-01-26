@@ -36,14 +36,14 @@ public class Game {
                 System.out.println("2. Exit");
             } else {
                 System.out.println("\n--- Main Menu ---");
-                System.out.println("1. Start New Game or Load Game");
-                System.out.println("2. See Bestiary");
-                System.out.println("3. See player character");
-                System.out.println("4. Visit shop");
-                System.out.println("5. Fight (combat)");
-                System.out.println("6. Explore (random encounter)");
-                System.out.println("7. Save game");
-                System.out.println("8. Exit");
+                System.out.println("0. Load Game or Start New Game");
+                System.out.println("1. See Bestiary");
+                System.out.println("2. See player character");
+                System.out.println("3. Visit shop");
+                System.out.println("4. Fight (combat)");
+                System.out.println("5. Explore (random encounter)");
+                System.out.println("6. Save game");
+                System.out.println("7. Exit");
             }
 
             int choice = readInt("Choice: ");

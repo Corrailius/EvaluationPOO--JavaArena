@@ -8,8 +8,8 @@ if exist out (
 )
 mkdir out
 
-echo Compiling with Java --release 8...
-javac --release 8 -d out Main.java combat\*.java game\*.java item\*.java monster\*.java player\*.java
+echo Compiling with Java --release 17...
+javac --release 17 -d out Main.java combat\*.java game\*.java item\*.java monster\*.java player\*.java
 if errorlevel 1 (
   echo Build failed.
   exit /b 1
