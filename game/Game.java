@@ -61,28 +61,28 @@ public class Game {
                 }
             } else {
                 switch (choice) {
-                    case 1:
+                    case 0:
                         startOrLoadGame();
                         break;
-                    case 2:
+                    case 1:
                         showBestiary();
                         break;
-                    case 3:
+                    case 2:
                         showPlayer();
                         break;
-                    case 4:
+                    case 3:
                         visitShop();
                         break;
-                    case 5:
+                    case 4:
                         startCombat();
                         break;
-                    case 6:
+                    case 5:
                         explore();
                         break;
-                    case 7:
+                    case 6:
                         saveGame();
                         break;
-                    case 8:
+                    case 7:
                         exit();
                         break;
                     default:
